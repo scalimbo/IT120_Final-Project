@@ -1,3 +1,7 @@
+import calendar
+from collections import defaultdict
+from datetime import date, datetime, timedelta
+
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import login
@@ -13,6 +17,56 @@ from .models import Appointment
 class AppointmentLoginView(LoginView):
     template_name = "registration/login.html"
     redirect_authenticated_user = True
+
+
+def _calendar_context(request, appointments):
+    month_value = request.GET.get("month", "")
+    try:
+        month_date = datetime.strptime(month_value, "%Y-%m").date().replace(day=1)
+        if not 1900 <= month_date.year < 9999:
+            raise ValueError
+    except ValueError:
+        month_date = timezone.localtime(timezone.now()).date().replace(day=1)
+
+    next_month = (
+        date(month_date.year + 1, 1, 1)
+        if month_date.month == 12
+        else date(month_date.year, month_date.month + 1, 1)
+    )
+    previous_month = (month_date - timedelta(days=1)).replace(day=1)
+    start_at = timezone.make_aware(datetime.combine(month_date, datetime.min.time()))
+    end_at = timezone.make_aware(datetime.combine(next_month, datetime.min.time()))
+
+    appointments_by_day = defaultdict(list)
+    for appointment in appointments.filter(
+        start_at__gte=start_at,
+        start_at__lt=end_at,
+    ):
+        appointment_day = timezone.localtime(appointment.start_at).date()
+        appointments_by_day[appointment_day].append(appointment)
+
+    weeks = [
+        [
+            {
+                "date": day,
+                "is_current_month": day.month == month_date.month,
+                "appointments": appointments_by_day[day],
+            }
+            for day in week
+        ]
+        for week in calendar.Calendar(firstweekday=calendar.MONDAY).monthdatescalendar(
+            month_date.year,
+            month_date.month,
+        )
+    ]
+
+    return {
+        "calendar_month": month_date,
+        "calendar_previous_month": previous_month,
+        "calendar_next_month": next_month,
+        "calendar_weekdays": ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"),
+        "calendar_weeks": weeks,
+    }
 
 
 def sign_up(request):
@@ -32,12 +86,14 @@ def appointment_list(request):
     if request.user.is_staff:
         return redirect("staff-appointment-list")
     appointments = Appointment.objects.filter(user=request.user)
+    calendar_context = _calendar_context(request, appointments)
     return render(
         request,
         "appointments/appointment_list.html",
         {
             "appointments": appointments,
             "now": timezone.now(),
+            **calendar_context,
         },
     )
 
@@ -104,12 +160,14 @@ def appointment_delete(request, pk):
 @staff_member_required
 def staff_appointment_list(request):
     appointments = Appointment.objects.select_related("user").all()
+    calendar_context = _calendar_context(request, appointments)
     return render(
         request,
         "appointments/staff_appointment_list.html",
         {
             "appointments": appointments,
             "status_choices": Appointment.Status.choices,
+            **calendar_context,
         },
     )
 
