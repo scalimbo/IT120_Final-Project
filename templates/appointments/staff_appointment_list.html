@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Clinic schedule | Bright Smile Dental Clinic{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">STAFF DASHBOARD</p>
+    <h1>Clinic appointments</h1>
+    <p class="muted">Review all patient bookings and update their status. Patient contact details are visible only to clinic staff.</p>
+  </div>
+</section>
+
+{% if appointments %}
+  <div class="appointment-list">
+    {% for appointment in appointments %}
+      <article class="appointment-card staff-appointment-card">
+        <div class="appointment-main">
+          <div class="appointment-title-row">
+            <h2>{{ appointment.get_service_display }}</h2>
+            <span class="status status-{{ appointment.status }}">{{ appointment.get_status_display }}</span>
+          </div>
+          <p class="appointment-date">{{ appointment.start_at|date:"D, M j, Y" }} at {{ appointment.start_at|time:"g:i A" }}</p>
+          <p class="appointment-description">
+            Patient: {{ appointment.user.get_full_name|default:appointment.user.username }}
+            · <a href="mailto:{{ appointment.user.email }}">{{ appointment.user.email }}</a>
+          </p>
+          {% if appointment.patient_phone %}<p class="appointment-description">Phone: {{ appointment.patient_phone }}</p>{% endif %}
+          {% if appointment.description %}<p class="appointment-description">Notes: {{ appointment.description|linebreaksbr }}</p>{% endif %}
+          {% if appointment.reminder_sent_at %}<p class="reminder-note">Reminder sent {{ appointment.reminder_sent_at|date:"M j, g:i A" }}</p>{% endif %}
+        </div>
+        <form class="status-form" method="post" action="{% url 'staff-appointment-status' appointment.pk %}">
+          {% csrf_token %}
+          <label for="status-{{ appointment.pk }}">Update status</label>
+          <select id="status-{{ appointment.pk }}" name="status">
+            {% for value, label in status_choices %}
+              <option value="{{ value }}"{% if appointment.status == value %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <button class="button button-outline" type="submit">Save status</button>
+        </form>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <section class="empty-state">
+    <h2>No patient bookings yet</h2>
+    <p class="muted">New patient appointments will appear here.</p>
+  </section>
+{% endif %}
+{% endblock %}

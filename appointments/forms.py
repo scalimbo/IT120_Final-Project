@@ -25,9 +25,12 @@ class AppointmentForm(forms.ModelForm):
 
     class Meta:
         model = Appointment
-        fields = ("title", "description", "start_at", "status")
+        fields = ("service", "patient_phone", "description", "start_at")
         widgets = {
             "description": forms.Textarea(attrs={"rows": 4}),
+            "patient_phone": forms.TextInput(
+                attrs={"autocomplete": "tel", "placeholder": "+63 912 345 6789"}
+            ),
         }
 
     def clean_start_at(self):
@@ -35,3 +38,9 @@ class AppointmentForm(forms.ModelForm):
         if start_at <= timezone.now():
             raise forms.ValidationError("Choose a date and time in the future.")
         return start_at
+
+
+class AppointmentStatusForm(forms.ModelForm):
+    class Meta:
+        model = Appointment
+        fields = ("status",)

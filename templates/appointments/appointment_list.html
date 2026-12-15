@@ -1,13 +1,13 @@
 {% extends "base.html" %}
-{% block title %}My appointments | Appointment Desk{% endblock %}
+{% block title %}My appointments | Bright Smile Dental Clinic{% endblock %}
 {% block content %}
 <section class="page-heading">
   <div>
-    <p class="eyebrow">YOUR SCHEDULE</p>
-    <h1>My appointments</h1>
-    <p class="muted">Create and manage appointments. We’ll email a reminder during the 24 hours before each scheduled appointment.</p>
+    <p class="eyebrow">PATIENT PORTAL</p>
+    <h1>My dental appointments</h1>
+    <p class="muted">Book a dental service and manage your upcoming visits. We’ll email a reminder during the 24 hours before each scheduled appointment.</p>
   </div>
-  <a class="button" href="{% url 'appointment-create' %}">+ New appointment</a>
+  <a class="button" href="{% url 'appointment-create' %}">+ Book a visit</a>
 </section>
 
 {% if appointments %}
@@ -16,10 +16,11 @@
       <article class="appointment-card">
         <div class="appointment-main">
           <div class="appointment-title-row">
-            <h2>{{ appointment.title }}</h2>
+            <h2>{{ appointment.get_service_display }}</h2>
             <span class="status status-{{ appointment.status }}">{{ appointment.get_status_display }}</span>
           </div>
           <p class="appointment-date">{{ appointment.start_at|date:"D, M j, Y" }} at {{ appointment.start_at|time:"g:i A" }}</p>
+          {% if appointment.patient_phone %}<p class="appointment-description">Contact: {{ appointment.patient_phone }}</p>{% endif %}
           {% if appointment.description %}<p class="appointment-description">{{ appointment.description|linebreaksbr }}</p>{% endif %}
           {% if appointment.status == "scheduled" %}
             {% if appointment.reminder_sent_at %}
@@ -29,19 +30,21 @@
             {% endif %}
           {% endif %}
         </div>
-        <div class="card-actions">
-          <a class="button button-outline" href="{% url 'appointment-update' appointment.pk %}">Edit</a>
-          <a class="button button-danger-outline" href="{% url 'appointment-delete' appointment.pk %}">Delete</a>
-        </div>
+        {% if appointment.status == "scheduled" %}
+          <div class="card-actions">
+            <a class="button button-outline" href="{% url 'appointment-update' appointment.pk %}">Edit</a>
+            <a class="button button-danger-outline" href="{% url 'appointment-delete' appointment.pk %}">Delete</a>
+          </div>
+        {% endif %}
       </article>
     {% endfor %}
   </div>
 {% else %}
   <section class="empty-state">
     <div class="empty-icon" aria-hidden="true">+</div>
-    <h2>Your schedule is clear</h2>
-    <p class="muted">Add an appointment to keep track of what’s coming up.</p>
-    <a class="button" href="{% url 'appointment-create' %}">Add an appointment</a>
+    <h2>No dental visits yet</h2>
+    <p class="muted">Book your first visit and we’ll help you keep track of it.</p>
+    <a class="button" href="{% url 'appointment-create' %}">Book a visit</a>
   </section>
 {% endif %}
 {% endblock %}

@@ -17,7 +17,7 @@ services:
       EMAIL_BACKEND: ${EMAIL_BACKEND:-django.core.mail.backends.console.EmailBackend}
       MAILJET_API_KEY: ${MAILJET_API_KEY:-}
       MAILJET_SECRET_KEY: ${MAILJET_SECRET_KEY:-}
-      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-Appointment Desk <no-reply@example.com>}
+      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-Bright Smile Dental Clinic <no-reply@example.com>}
       CELERY_BROKER_URL: redis://redis:6379/0
     depends_on:
       db:
@@ -66,7 +66,7 @@ services:
       EMAIL_BACKEND: ${EMAIL_BACKEND:-django.core.mail.backends.console.EmailBackend}
       MAILJET_API_KEY: ${MAILJET_API_KEY:-}
       MAILJET_SECRET_KEY: ${MAILJET_SECRET_KEY:-}
-      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-Appointment Desk <no-reply@example.com>}
+      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-Bright Smile Dental Clinic <no-reply@example.com>}
       CELERY_BROKER_URL: redis://redis:6379/0
     depends_on:
       db:

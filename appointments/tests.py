@@ -35,27 +35,43 @@ class AppointmentViewTests(TestCase):
         self.assertRedirects(response, reverse("appointment-list"))
         self.assertTrue(User.objects.filter(username="new-user").exists())
 
+    def test_staff_landing_page_opens_clinic_dashboard(self):
+        staff_user = User.objects.create_user(
+            username="clinic-admin",
+            email="admin@example.com",
+            password="test-password-123",
+            is_staff=True,
+        )
+        self.client.force_login(staff_user)
+
+        response = self.client.get(reverse("appointment-list"))
+
+        self.assertRedirects(response, reverse("staff-appointment-list"))
+
     def test_user_can_create_and_view_an_appointment(self):
         start_at = timezone.localtime(timezone.now() + timedelta(days=2))
         response = self.client.post(
             reverse("appointment-create"),
             {
-                "title": "Consultation",
+                "service": Appointment.Service.CONSULTATION,
+                "patient_phone": "+63 912 345 6789",
                 "description": "Bring the intake form",
                 "start_at": start_at.strftime("%Y-%m-%dT%H:%M"),
-                "status": Appointment.Status.SCHEDULED,
             },
         )
 
         self.assertRedirects(response, reverse("appointment-list"))
         appointment = Appointment.objects.get()
         self.assertEqual(appointment.user, self.user)
-        self.assertContains(self.client.get(reverse("appointment-list")), "Consultation")
+        self.assertEqual(appointment.patient_phone, "+63 912 345 6789")
+        self.assertContains(
+            self.client.get(reverse("appointment-list")), "Dental consultation"
+        )
 
     def test_user_can_update_and_delete_an_appointment(self):
         appointment = Appointment.objects.create(
             user=self.user,
-            title="Initial title",
+            service=Appointment.Service.CONSULTATION,
             start_at=timezone.now() + timedelta(days=2),
         )
         new_start = timezone.localtime(timezone.now() + timedelta(days=3))
@@ -63,16 +79,16 @@ class AppointmentViewTests(TestCase):
         update_response = self.client.post(
             reverse("appointment-update", args=(appointment.pk,)),
             {
-                "title": "Updated title",
+                "service": Appointment.Service.CLEANING,
+                "patient_phone": "",
                 "description": "",
                 "start_at": new_start.strftime("%Y-%m-%dT%H:%M"),
-                "status": Appointment.Status.SCHEDULED,
             },
         )
 
         self.assertRedirects(update_response, reverse("appointment-list"))
         appointment.refresh_from_db()
-        self.assertEqual(appointment.title, "Updated title")
+        self.assertEqual(appointment.service, Appointment.Service.CLEANING)
 
         delete_response = self.client.post(
             reverse("appointment-delete", args=(appointment.pk,))
@@ -89,7 +105,7 @@ class AppointmentViewTests(TestCase):
         )
         appointment = Appointment.objects.create(
             user=other_user,
-            title="Private appointment",
+            service=Appointment.Service.CONSULTATION,
             start_at=timezone.now() + timedelta(days=1),
         )
 
@@ -98,6 +114,74 @@ class AppointmentViewTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 404)
+
+    def test_patient_cannot_change_appointment_status(self):
+        appointment = Appointment.objects.create(
+            user=self.user,
+            service=Appointment.Service.CONSULTATION,
+            start_at=timezone.now() + timedelta(days=1),
+        )
+
+        self.client.post(
+            reverse("appointment-update", args=(appointment.pk,)),
+            {
+                "service": Appointment.Service.CLEANING,
+                "patient_phone": "",
+                "description": "",
+                "start_at": timezone.localtime(appointment.start_at).strftime(
+                    "%Y-%m-%dT%H:%M"
+                ),
+                "status": Appointment.Status.COMPLETED,
+            },
+        )
+
+        appointment.refresh_from_db()
+        self.assertEqual(appointment.status, Appointment.Status.SCHEDULED)
+
+    def test_staff_can_view_all_appointments_and_update_status(self):
+        appointment = Appointment.objects.create(
+            user=self.user,
+            service=Appointment.Service.CONSULTATION,
+            patient_phone="+63 912 345 6789",
+            start_at=timezone.now() + timedelta(days=1),
+            status=Appointment.Status.CANCELLED,
+            reminder_sent_at=timezone.now(),
+        )
+        staff_user = User.objects.create_user(
+            username="clinic-admin",
+            email="admin@example.com",
+            password="test-password-123",
+            is_staff=True,
+        )
+        self.client.force_login(staff_user)
+
+        response = self.client.get(reverse("staff-appointment-list"))
+        status_response = self.client.post(
+            reverse("staff-appointment-status", args=(appointment.pk,)),
+            {"status": Appointment.Status.COMPLETED},
+        )
+
+        self.assertContains(response, "alex@example.com")
+        self.assertContains(response, "+63 912 345 6789")
+        self.assertRedirects(status_response, reverse("staff-appointment-list"))
+        appointment.refresh_from_db()
+        self.assertEqual(appointment.status, Appointment.Status.COMPLETED)
+
+        self.client.post(
+            reverse("staff-appointment-status", args=(appointment.pk,)),
+            {"status": Appointment.Status.SCHEDULED},
+        )
+        appointment.refresh_from_db()
+        self.assertEqual(appointment.status, Appointment.Status.SCHEDULED)
+        self.assertIsNone(appointment.reminder_sent_at)
+
+    def test_patient_cannot_access_staff_appointment_dashboard(self):
+        response = self.client.get(reverse("staff-appointment-list"))
+
+        self.assertRedirects(
+            response,
+            f"{reverse('admin:login')}?next={reverse('staff-appointment-list')}",
+        )
 
     def test_appointment_pages_require_authentication(self):
         self.client.logout()
@@ -122,7 +206,7 @@ class AppointmentReminderTests(TestCase):
     def make_appointment(self, *, status=Appointment.Status.SCHEDULED, **overrides):
         values = {
             "user": self.user,
-            "title": "Dental check-up",
+            "service": Appointment.Service.CONSULTATION,
             "description": "Bring insurance card",
             "start_at": timezone.now() + timedelta(hours=12),
             "status": status,
@@ -136,7 +220,7 @@ class AppointmentReminderTests(TestCase):
         message = AppointmentReminderFactory.create(appointment)
 
         self.assertEqual(message.to, ["alex@example.com"])
-        self.assertIn("Dental check-up", message.subject)
+        self.assertIn("Dental consultation", message.subject)
         self.assertIn("Bring insurance card", message.body)
 
     def test_due_reminder_is_sent_and_recorded_once(self):

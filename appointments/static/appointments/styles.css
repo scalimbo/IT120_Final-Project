@@ -114,6 +114,10 @@ h2 { margin-bottom: 6px; font-size: 1.12rem; letter-spacing: -0.015em; }
 .status-cancelled { background: #fff0ef; color: #a63c3c; }
 .status-completed { background: #edf1f5; color: #526371; }
 .card-actions { align-self: flex-start; flex-shrink: 0; }
+.staff-appointment-card { align-items: flex-start; }
+.status-form { display: grid; width: min(100%, 190px); flex-shrink: 0; gap: 8px; }
+.status-form label { margin: 0; }
+.status-form .button { width: 100%; }
 
 .empty-state {
   padding: 64px 24px;
@@ -170,5 +174,7 @@ input:focus, textarea:focus, select:focus { outline: 3px solid rgb(8 127 130 / 1
   .appointment-card { flex-direction: column; gap: 16px; padding: 18px; }
   .card-actions { align-self: stretch; }
   .card-actions .button { flex: 1; }
+  .staff-appointment-card { flex-direction: column; }
+  .status-form { width: 100%; }
   .auth-card, .form-card { padding: 26px 20px; }
 }

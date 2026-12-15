@@ -17,13 +17,13 @@ class AppointmentReminderFactory:
         body = (
             f"Hello {appointment.user.get_username()},\n\n"
             "This is a reminder about your upcoming appointment.\n\n"
-            f"Appointment: {appointment.title}\n"
+            f"Service: {appointment.get_service_display()}\n"
             f"When: {start_at:%A, %B %d, %Y at %I:%M %p %Z}\n"
             f"Details: {description}\n\n"
-            "Sign in to your Appointment Desk account to view or update it."
+            "Sign in to your Bright Smile Dental Clinic patient account to view or update it."
         )
         return EmailMultiAlternatives(
-            subject=f"Appointment reminder: {appointment.title}",
+            subject=f"Dental appointment reminder: {appointment.get_service_display()}",
             body=body,
             from_email=settings.DEFAULT_FROM_EMAIL,
             to=[recipient],

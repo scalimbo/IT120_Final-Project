@@ -1,15 +1,15 @@
 {% extends "base.html" %}
-{% block title %}{{ page_title }} | Appointment Desk{% endblock %}
+{% block title %}{{ page_title }} | Bright Smile Dental Clinic{% endblock %}
 {% block content %}
 <section class="form-card">
-  <p class="eyebrow">APPOINTMENT DETAILS</p>
+  <p class="eyebrow">DENTAL VISIT</p>
   <h1>{{ page_title }}</h1>
-  <p class="muted">Choose a future date and time. Email reminders are sent within 24 hours of the appointment.</p>
+  <p class="muted">Choose a service and preferred time. Include a phone number so the clinic can contact you if needed. Email reminders are sent within 24 hours of your visit.</p>
   <form method="post">
     {% csrf_token %}
     {{ form.as_p }}
     <div class="form-actions">
-      <button class="button" type="submit">Save appointment</button>
+      <button class="button" type="submit">Save visit</button>
       <a class="button button-quiet" href="{% url 'appointment-list' %}">Cancel</a>
     </div>
   </form>

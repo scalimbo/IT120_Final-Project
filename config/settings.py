@@ -119,7 +119,7 @@ EMAIL_USE_TLS = True
 EMAIL_HOST_USER = os.getenv("MAILJET_API_KEY", "")
 EMAIL_HOST_PASSWORD = os.getenv("MAILJET_SECRET_KEY", "")
 DEFAULT_FROM_EMAIL = os.getenv(
-    "DEFAULT_FROM_EMAIL", "Appointment Desk <no-reply@example.com>"
+    "DEFAULT_FROM_EMAIL", "Bright Smile Dental Clinic <no-reply@example.com>"
 )
 EMAIL_TIMEOUT = 15
 

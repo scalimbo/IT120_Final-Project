@@ -1,12 +1,14 @@
-# Appointment Desk
+# Bright Smile Dental Clinic
 
-A Django appointment planner with per-user appointment management and scheduled email reminders. The app, PostgreSQL database, Redis broker, Celery worker, and Celery Beat scheduler run as Docker Compose services.
+A dentist appointment booking system built with Django. Patients can book and manage dental visits, while clinic staff have a protected dashboard for reviewing and updating every booking. The app, PostgreSQL database, Redis broker, Celery worker, and Celery Beat scheduler run as Docker Compose services.
 
 ## Features
 
-- Sign up, sign in, and manage appointments in a browser.
-- Create, view, update, and delete appointments. Each account can access only its own records.
-- Keep appointment status and notes, with future dates validated by the application.
+- Patients can sign up, sign in, and book dental appointments in a browser.
+- Choose from dental consultations, cleanings, fillings, extractions, root canal treatment, braces consultations, or another service.
+- Patients can view and update their own scheduled visits; they cannot view other patients' records or change appointment statuses.
+- Staff accounts can see all bookings and set their status to scheduled, cancelled, or completed.
+- Collect a patient contact number and optional visit notes.
 - Send one email reminder while a scheduled appointment is within the next 24 hours.
 - Use Mailjet SMTP for delivery; a console email backend is available for local development without Mailjet credentials.
 - Persist database records in a named Docker volume.
@@ -24,8 +26,16 @@ Prerequisites: Docker Desktop (or Docker Engine) with the Compose plugin.
    docker compose up --build -d
    ```
 
-5. Open [http://localhost:8000](http://localhost:8000) and create an account.
-6. Review service health and logs:
+5. Create the clinic administrator account:
+
+   ```powershell
+   docker compose exec web python manage.py createsuperuser
+   ```
+
+   Follow the prompts for username, email, and password. A Django superuser is also a staff member and can access the clinic dashboard.
+
+6. Open [http://localhost:8000](http://localhost:8000). Staff sign in to see all patient bookings; patients can create their own account using **Create account**.
+7. Review service health and logs:
 
    ```powershell
    docker compose ps
@@ -36,22 +46,33 @@ The web container applies database migrations and collects static files when it 
 
 ### Mailjet setup
 
-In the Mailjet account, create SMTP credentials and verify the sender address/domain. Set these values in `.env`:
+1. Sign in to Mailjet and open **Account settings → SMTP and SEND API settings** (SMTP credentials are also available from the SMTP/Relay section).
+2. Use the SMTP username (Mailjet API key) and SMTP password (Mailjet Secret Key). Never paste these credentials into source code, commit them, or send them to patients.
+3. Make sure the sender address/domain is authorized in your Mailjet account.
+4. Put the credentials and authorized sender address in the ignored `.env` file:
 
 ```dotenv
 EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
 MAILJET_API_KEY=your-mailjet-smtp-username
 MAILJET_SECRET_KEY=your-mailjet-smtp-password
-DEFAULT_FROM_EMAIL=Appointment Desk <verified-sender@example.com>
+DEFAULT_FROM_EMAIL=Bright Smile Dental Clinic <verified-sender@example.com>
 ```
 
-Mailjet's SMTP username and password are the API key and secret key, respectively. Restart the services after editing `.env`:
+The app is configured for Mailjet's SMTP host `in-v3.mailjet.com` on port `587` with TLS. Mailjet's SMTP username and password are the API key and Secret Key, respectively. See [Mailjet's SMTP relay configuration](https://dev.mailjet.com/docs/smtp-relay/configuration) and [SMTP credentials help](https://documentation.mailjet.com/hc/en-us/articles/360043229473-How-can-I-configure-my-SMTP-parameters). Save `.env`, then recreate the app and mail worker so they load the new environment:
 
 ```powershell
 docker compose up -d --force-recreate web worker beat
 ```
 
-Without those settings, the default console backend prints reminder messages in the worker logs; it does not deliver email.
+Test SMTP delivery with a one-off message:
+
+```powershell
+docker compose exec web python manage.py shell -c "from django.core.mail import send_mail; send_mail('Mailjet test', 'SMTP is configured.', None, ['your-address@example.com'], fail_silently=False)"
+```
+
+Check the inbox/spam folder and `docker compose logs web` for an SMTP error if it does not arrive. The `None` sender uses `DEFAULT_FROM_EMAIL`. To test the actual appointment reminder, book a visit within the next 24 hours, then watch `docker compose logs -f worker`; Celery Beat checks for reminders every five minutes.
+
+Without Mailjet credentials, the default console backend prints reminder messages in the worker logs; it does not deliver email.
 
 ### Useful Docker lifecycle commands
 
@@ -129,6 +150,6 @@ The browser reaches the web container through the mapped host port. Django acces
 
 ## Tests and demonstration
 
-The test suite covers appointment ownership and CRUD access, reminder email construction, reminder timing, and duplicate-send prevention. Run it in the application container with `docker compose exec web python manage.py test`.
+The test suite covers patient sign-up, appointment ownership and CRUD access, staff-only access to the clinic dashboard, staff status updates, reminder email construction, reminder timing, and duplicate-send prevention. Run it in the application container with `docker compose exec web python manage.py test`.
 
 For a project demonstration, show the web and database services, create and edit an appointment, inspect container status/logs, explain the Factory implementation above, and show how the database volume and Mailjet environment variables are configured. The assignment's presentation/video submission is prepared separately.
