@@ -14,38 +14,67 @@ A dentist appointment booking system built with Django. Patients can book and ma
 - Use Mailjet SMTP for delivery; a console email backend is available for local development without Mailjet credentials.
 - Persist database records in a named Docker volume.
 
-## Run with Docker Compose
+## First-time setup after cloning (Windows)
 
-Prerequisites: Docker Desktop (or Docker Engine) with the Compose plugin.
+Each group member can run a separate local copy. Prerequisites: Git, Docker Desktop for Windows, and Docker Compose. Start Docker Desktop and wait for its engine to finish starting before using these steps.
 
-1. Copy `.env.example` to `.env`.
-2. Set `DJANGO_SECRET_KEY` and `POSTGRES_PASSWORD` to private, random values. Do not commit `.env`.
-3. Configure the Mailjet values described in [Mailjet setup](#mailjet-setup) when real email delivery is needed.
-4. Build and start all services:
+1. Open PowerShell and clone the GitHub repository:
+
+   ```powershell
+   git clone https://github.com/scalimbo/IT120_Final-Project.git
+   cd IT120_Final-Project
+   ```
+
+2. Confirm Docker is available:
+
+   ```powershell
+   docker --version
+   docker compose version
+   ```
+
+   If PowerShell says `docker` is not recognized, restart Docker Desktop and open a new terminal. If the command is still missing, repair/reinstall Docker Desktop and restart Windows.
+
+3. Create a private environment file from the example:
+
+   ```powershell
+   Copy-Item .env.example .env
+   notepad .env
+   ```
+
+   Set your own random `DJANGO_SECRET_KEY` and `POSTGRES_PASSWORD`. Mailjet is optional: without credentials, reminders are printed to the worker logs instead of emailed. Never commit or share `.env`; it is excluded by `.gitignore`.
+
+4. Build and start the web app, database, and reminder services:
 
    ```powershell
    docker compose up --build -d
+   docker compose ps
    ```
 
-5. Create the clinic administrator account:
+   Wait until the `db` and `redis` services are healthy and the other services show `Up`. The web container automatically applies migrations and collects static files.
+
+5. Create a clinic staff/admin account in this local database:
 
    ```powershell
    docker compose exec web python manage.py createsuperuser
    ```
 
-   Follow the prompts for username, email, and password. A Django superuser is also a staff member and can access the clinic dashboard.
+   Follow the prompts to choose a username, email, and password. This account is a Django superuser, so it can access the clinic calendar and Django admin.
 
-6. Open [http://localhost:8000](http://localhost:8000). Staff sign in to see the clinic-wide calendar and bookings; patients can create their own account using **Create account** and see only their own calendar.
-7. Review service health and logs:
+6. Open [http://localhost:8000](http://localhost:8000). Sign in with the staff account to see all patients' appointments, or select **Create account** to register as a patient and see only that patient's appointments.
+
+7. To stop the app while preserving its database, run:
 
    ```powershell
-   docker compose ps
-   docker compose logs -f web worker beat
+   docker compose down
    ```
 
-The web container applies database migrations and collects static files when it starts. Celery Beat checks for reminders every five minutes; the worker sends the emails. The database is stored in the `postgres_data` named volume and survives container recreation.
+   Start it again later from the project directory with `docker compose up -d`. Avoid `docker compose down --volumes` unless you intend to erase this local database.
 
-### Mailjet setup
+### Sharing work with group members
+
+Each clone has its own `.env`, Docker containers, and PostgreSQL volume. Accounts and appointments created on one member's computer are not automatically copied to another member's computer. Each person should create their own local staff account using `createsuperuser`; patients can register on that local copy. Do not send `.env` or Mailjet credentials in chat or commit them. For a shared live schedule, the group needs to deploy one common server/database rather than run separate local clones.
+
+## Mailjet setup
 
 1. Sign in to Mailjet and open **Account settings → SMTP and SEND API settings** (SMTP credentials are also available from the SMTP/Relay section).
 2. Use the SMTP username (Mailjet API key) and SMTP password (Mailjet Secret Key). Never paste these credentials into source code, commit them, or send them to patients.
