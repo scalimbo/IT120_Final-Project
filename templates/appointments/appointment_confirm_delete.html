@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Delete appointment | Appointment Desk{% endblock %}
+{% block content %}
+<section class="form-card">
+  <p class="eyebrow">REMOVE APPOINTMENT</p>
+  <h1>Delete this appointment?</h1>
+  <p class="muted"><strong>{{ appointment.title }}</strong> on {{ appointment.start_at|date:"D, M j, Y" }} at {{ appointment.start_at|time:"g:i A" }} will be permanently removed.</p>
+  <form method="post">
+    {% csrf_token %}
+    <div class="form-actions">
+      <button class="button button-danger" type="submit">Delete appointment</button>
+      <a class="button button-quiet" href="{% url 'appointment-list' %}">Keep it</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}My appointments | Appointment Desk{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">YOUR SCHEDULE</p>
+    <h1>My appointments</h1>
+    <p class="muted">Create and manage appointments. We’ll email a reminder during the 24 hours before each scheduled appointment.</p>
+  </div>
+  <a class="button" href="{% url 'appointment-create' %}">+ New appointment</a>
+</section>
+
+{% if appointments %}
+  <div class="appointment-list">
+    {% for appointment in appointments %}
+      <article class="appointment-card">
+        <div class="appointment-main">
+          <div class="appointment-title-row">
+            <h2>{{ appointment.title }}</h2>
+            <span class="status status-{{ appointment.status }}">{{ appointment.get_status_display }}</span>
+          </div>
+          <p class="appointment-date">{{ appointment.start_at|date:"D, M j, Y" }} at {{ appointment.start_at|time:"g:i A" }}</p>
+          {% if appointment.description %}<p class="appointment-description">{{ appointment.description|linebreaksbr }}</p>{% endif %}
+          {% if appointment.status == "scheduled" %}
+            {% if appointment.reminder_sent_at %}
+              <p class="reminder-note">Email reminder sent {{ appointment.reminder_sent_at|date:"M j, g:i A" }}</p>
+            {% else %}
+              <p class="reminder-note">Email reminder pending</p>
+            {% endif %}
+          {% endif %}
+        </div>
+        <div class="card-actions">
+          <a class="button button-outline" href="{% url 'appointment-update' appointment.pk %}">Edit</a>
+          <a class="button button-danger-outline" href="{% url 'appointment-delete' appointment.pk %}">Delete</a>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <section class="empty-state">
+    <div class="empty-icon" aria-hidden="true">+</div>
+    <h2>Your schedule is clear</h2>
+    <p class="muted">Add an appointment to keep track of what’s coming up.</p>
+    <a class="button" href="{% url 'appointment-create' %}">Add an appointment</a>
+  </section>
+{% endif %}
+{% endblock %}

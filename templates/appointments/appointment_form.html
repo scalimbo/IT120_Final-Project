@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }} | Appointment Desk{% endblock %}
+{% block content %}
+<section class="form-card">
+  <p class="eyebrow">APPOINTMENT DETAILS</p>
+  <h1>{{ page_title }}</h1>
+  <p class="muted">Choose a future date and time. Email reminders are sent within 24 hours of the appointment.</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="form-actions">
+      <button class="button" type="submit">Save appointment</button>
+      <a class="button button-quiet" href="{% url 'appointment-list' %}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}
