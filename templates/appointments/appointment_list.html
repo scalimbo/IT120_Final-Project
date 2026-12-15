@@ -10,6 +10,8 @@
   <a class="button" href="{% url 'appointment-create' %}">+ Book a visit</a>
 </section>
 
+{% include "appointments/calendar.html" %}
+
 {% if appointments %}
   <div class="appointment-list">
     {% for appointment in appointments %}

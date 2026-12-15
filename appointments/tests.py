@@ -68,6 +68,67 @@ class AppointmentViewTests(TestCase):
             self.client.get(reverse("appointment-list")), "Dental consultation"
         )
 
+    def test_patient_calendar_contains_only_their_appointments(self):
+        own_appointment = Appointment.objects.create(
+            user=self.user,
+            service=Appointment.Service.CLEANING,
+            description="My appointment details",
+            start_at=timezone.now() + timedelta(days=2),
+        )
+        other_user = User.objects.create_user(
+            username="sam",
+            email="sam@example.com",
+            password="test-password-123",
+        )
+        Appointment.objects.create(
+            user=other_user,
+            service=Appointment.Service.EXTRACTION,
+            description="Another patient's private details",
+            start_at=timezone.now() + timedelta(days=3),
+        )
+
+        response = self.client.get(reverse("appointment-list"))
+        calendar_appointments = [
+            appointment
+            for week in response.context["calendar_weeks"]
+            for day in week
+            for appointment in day["appointments"]
+        ]
+
+        self.assertEqual(
+            [appointment.pk for appointment in calendar_appointments],
+            [own_appointment.pk],
+        )
+        self.assertContains(response, "My appointment details")
+        self.assertNotContains(response, "Another patient's private details")
+
+    def test_calendar_query_selects_the_requested_month(self):
+        january_appointment = Appointment.objects.create(
+            user=self.user,
+            service=Appointment.Service.CONSULTATION,
+            start_at=timezone.now() + timedelta(days=40),
+        )
+
+        response = self.client.get(
+            reverse("appointment-list"),
+            {"month": "2027-01"},
+        )
+        calendar_appointments = [
+            appointment
+            for week in response.context["calendar_weeks"]
+            for day in week
+            for appointment in day["appointments"]
+        ]
+
+        self.assertEqual(
+            response.context["calendar_month"].strftime("%Y-%m"),
+            "2027-01",
+        )
+        self.assertEqual(
+            [appointment.pk for appointment in calendar_appointments],
+            [january_appointment.pk],
+        )
+
     def test_user_can_update_and_delete_an_appointment(self):
         appointment = Appointment.objects.create(
             user=self.user,
@@ -147,6 +208,16 @@ class AppointmentViewTests(TestCase):
             status=Appointment.Status.CANCELLED,
             reminder_sent_at=timezone.now(),
         )
+        another_patient = User.objects.create_user(
+            username="sam",
+            email="sam@example.com",
+            password="test-password-123",
+        )
+        another_appointment = Appointment.objects.create(
+            user=another_patient,
+            service=Appointment.Service.CLEANING,
+            start_at=timezone.now() + timedelta(days=2),
+        )
         staff_user = User.objects.create_user(
             username="clinic-admin",
             email="admin@example.com",
@@ -156,6 +227,12 @@ class AppointmentViewTests(TestCase):
         self.client.force_login(staff_user)
 
         response = self.client.get(reverse("staff-appointment-list"))
+        calendar_appointments = [
+            item
+            for week in response.context["calendar_weeks"]
+            for day in week
+            for item in day["appointments"]
+        ]
         status_response = self.client.post(
             reverse("staff-appointment-status", args=(appointment.pk,)),
             {"status": Appointment.Status.COMPLETED},
@@ -163,6 +240,11 @@ class AppointmentViewTests(TestCase):
 
         self.assertContains(response, "alex@example.com")
         self.assertContains(response, "+63 912 345 6789")
+        self.assertContains(response, "sam@example.com")
+        self.assertCountEqual(
+            [item.pk for item in calendar_appointments],
+            [appointment.pk, another_appointment.pk],
+        )
         self.assertRedirects(status_response, reverse("staff-appointment-list"))
         appointment.refresh_from_db()
         self.assertEqual(appointment.status, Appointment.Status.COMPLETED)

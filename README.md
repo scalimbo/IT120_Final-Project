@@ -8,6 +8,7 @@ A dentist appointment booking system built with Django. Patients can book and ma
 - Choose from dental consultations, cleanings, fillings, extractions, root canal treatment, braces consultations, or another service.
 - Patients can view and update their own scheduled visits; they cannot view other patients' records or change appointment statuses.
 - Staff accounts can see all bookings and set their status to scheduled, cancelled, or completed.
+- Patients and staff have a month-view calendar: patients see only their own appointments, while staff see all bookings with patient names.
 - Collect a patient contact number and optional visit notes.
 - Send one email reminder while a scheduled appointment is within the next 24 hours.
 - Use Mailjet SMTP for delivery; a console email backend is available for local development without Mailjet credentials.
@@ -34,7 +35,7 @@ Prerequisites: Docker Desktop (or Docker Engine) with the Compose plugin.
 
    Follow the prompts for username, email, and password. A Django superuser is also a staff member and can access the clinic dashboard.
 
-6. Open [http://localhost:8000](http://localhost:8000). Staff sign in to see all patient bookings; patients can create their own account using **Create account**.
+6. Open [http://localhost:8000](http://localhost:8000). Staff sign in to see the clinic-wide calendar and bookings; patients can create their own account using **Create account** and see only their own calendar.
 7. Review service health and logs:
 
    ```powershell

@@ -61,6 +61,8 @@ def _calendar_context(request, appointments):
     ]
 
     return {
+        "today": timezone.localtime(timezone.now()).date(),
+        "TIME_ZONE": timezone.get_current_timezone_name(),
         "calendar_month": month_date,
         "calendar_previous_month": previous_month,
         "calendar_next_month": next_month,

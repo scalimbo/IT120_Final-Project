@@ -1,0 +1,37 @@
+<section class="calendar-section" aria-labelledby="calendar-title">
+  <div class="calendar-heading">
+    <div>
+      <p class="eyebrow">MONTH VIEW</p>
+      <h2 id="calendar-title">{{ calendar_month|date:"F Y" }}</h2>
+    </div>
+    <nav class="calendar-navigation" aria-label="Calendar month navigation">
+      <a class="button button-outline" href="?month={{ calendar_previous_month|date:'Y-m' }}" aria-label="Previous month">Previous</a>
+      <a class="button button-quiet" href="?" aria-label="Go to current month">Today</a>
+      <a class="button button-outline" href="?month={{ calendar_next_month|date:'Y-m' }}" aria-label="Next month">Next</a>
+    </nav>
+  </div>
+
+  <div class="calendar-grid" role="grid" aria-labelledby="calendar-title">
+    {% for weekday in calendar_weekdays %}
+      <div class="calendar-weekday" role="columnheader">{{ weekday }}</div>
+    {% endfor %}
+    {% for week in calendar_weeks %}
+      {% for day in week %}
+        <div class="calendar-day{% if not day.is_current_month %} calendar-day-outside{% endif %}{% if day.date == today %} calendar-day-today{% endif %}" role="gridcell" aria-label="{{ day.date|date:'l, F j, Y' }}">
+          <span class="calendar-day-number">{{ day.date|date:"j" }}</span>
+          <div class="calendar-events">
+            {% for appointment in day.appointments %}
+              <div class="calendar-event calendar-event-{{ appointment.status }}" title="{{ appointment.get_service_display }}{% if user.is_staff %} - {{ appointment.user.get_full_name|default:appointment.user.username }}{% endif %}">
+                <span class="calendar-event-time">{{ appointment.start_at|time:"g:i A" }}</span>
+                <span class="calendar-event-service">{{ appointment.get_service_display }}</span>
+                {% if user.is_staff %}<span class="calendar-event-patient">{{ appointment.user.get_full_name|default:appointment.user.username }}</span>{% endif %}
+                <span class="calendar-event-status">{{ appointment.get_status_display }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+    {% endfor %}
+  </div>
+  <p class="calendar-note">Times shown in {{ TIME_ZONE }}. Patient view shows only your bookings; staff view shows all patients.</p>
+</section>
